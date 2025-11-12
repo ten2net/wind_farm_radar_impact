@@ -43,7 +43,6 @@ class WindFarmRadarSimulator:
     def simulate_scenario(self, scenario_id: str, duration: float, time_step: float = 1.0) -> Dict[str, Any]:
         """仿真指定场景"""
         print(f"开始仿真场景: {scenario_id}")
-        # scenario_config = self._get_scenario_config(scenario_id)
         
         # 初始化结果存储
         simulation_results = {

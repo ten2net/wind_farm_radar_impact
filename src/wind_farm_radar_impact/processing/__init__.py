@@ -1,21 +1,34 @@
-# src/wind_farm_radar_impact/processing/__init__.py
-from .stft_processor import STFTProcessor
-from .range_doppler_processor import RangeDopplerProcessor
-from .cfar_processor import CFARProcessor
+from .config import (
+    SignalProcessingConfig, 
+    SignalProcessingLevel, 
+    CFARType, 
+    DOAType,
+    get_default_signal_processing_config,
+    get_basic_signal_processing_config,
+    get_standard_signal_processing_config,
+    get_advanced_signal_processing_config,
+    get_signal_processing_config_by_name
+)
+from .base_processor import ISignalProcessor, BasicSignalProcessor, StandardSignalProcessor
+from .cfar_detector import CFARDetector
+from .doa_estimator import DOAEstimator
+from .signal_pipeline import SignalProcessingPipeline, AdvancedSignalProcessor
 
-class ProcessorFactory:
-    """信号处理器工厂"""
-    
-    @staticmethod
-    def create_processor(processor_type: str, config_manager):
-        """创建指定类型的处理器"""
-        processors = {
-            'stft': STFTProcessor,
-            'range_doppler': RangeDopplerProcessor,
-            'cfar': CFARProcessor
-        }
-        
-        if processor_type not in processors:
-            raise ValueError(f"不支持的处理器类型: {processor_type}")
-        
-        return processors[processor_type](config_manager)
+__all__ = [
+    'SignalProcessingConfig',
+    'SignalProcessingLevel', 
+    'CFARType',
+    'DOAType',
+    'get_default_signal_processing_config',
+    'get_basic_signal_processing_config',
+    'get_standard_signal_processing_config',
+    'get_advanced_signal_processing_config',
+    'get_signal_processing_config_by_name',
+    'ISignalProcessor',
+    'BasicSignalProcessor',
+    'StandardSignalProcessor',
+    'AdvancedSignalProcessor',
+    'CFARDetector',
+    'DOAEstimator',
+    'SignalProcessingPipeline'
+]

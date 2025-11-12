@@ -1,0 +1,17 @@
+# 信号处理配置
+level: "advanced"  # basic, standard, advanced
+cfar_type: "ca_2d"  # ca_1d, ca_2d, os_1d, os_2d
+doa_type: "music"  # music, root_music, esprit, bartlett, capon
+
+cfar_params:
+  guard: [2, 2]
+  trailing: [10, 10]
+  pfa: 1e-6
+
+doa_params:
+  spacing: 0.5
+  scanangles: 
+    - -90
+    - -89
+    # ... 其他角度
+    - 90

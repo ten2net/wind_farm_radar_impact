@@ -50,7 +50,7 @@ targets:
       airborne_targets: ["air_target_1"]
       surface_targets: []
       # surface_targets: ["ship_target_1", "ship_target_2"]
-      duration: 3600               # 场景持续时间 (s)
+      duration: 2               # 场景持续时间 (s)
       
     - id: "scenario_2"
       name: "高密度交通场景"
@@ -58,4 +58,4 @@ targets:
       airborne_targets: ["air_target_1", "air_target_2"]
       surface_targets: []
       # surface_targets: ["ship_target_1", "ship_target_2"]
-      duration: 3600
+      duration: 2
