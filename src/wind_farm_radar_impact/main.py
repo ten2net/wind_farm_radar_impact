@@ -1,4 +1,6 @@
 import os
+from idna import encode
+from matplotlib.font_manager import json_dump
 import yaml
 import numpy as np
 from typing import Dict, Any
@@ -144,7 +146,7 @@ class OffshoreWindFarmRadarImpactAssessment:
             datefmt='%Y-%m-%d %H:%M:%S',
             handlers=[
                 logging.FileHandler(f"{self.log_dir}/wind_farm_radar_impact_system.log"),
-                logging.StreamHandler()
+                # logging.StreamHandler()
             ],
             force=True
             
@@ -903,8 +905,6 @@ def main():
     
     # 打印摘要
     assessment_system.print_summary(results['impact_assessment'])
-    
-    return results
 
 if __name__ == "__main__":
-    results = main()
+    main()

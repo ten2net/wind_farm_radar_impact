@@ -48,7 +48,7 @@ Repository = "https://github.com/ten2net/wind-farm-radar-impact"
 Documentation = "https://ten2net.github.io/wind-farm-radar-impact"
 
 [project.scripts]
-main = "wind_farm_radar_impact:main"
+main= "wind_farm_radar_impact.__main__:main"
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
