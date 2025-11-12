@@ -1,0 +1,51 @@
+# 评估参数配置
+evaluation:
+  # 蒙特卡洛仿真参数
+  monte_carlo:
+    iterations: 100      # 蒙特卡洛迭代次数
+    random_seed: 42      # 随机种子
+    
+  # 检测性能指标
+  metrics:
+    primary:
+      - "probability_of_detection"
+      - "false_alarm_rate"
+      - "range_accuracy"
+      - "velocity_accuracy"
+    
+    secondary:
+      - "clutter_power"
+      - "signal_to_clutter_ratio"
+      - "doppler_resolution"
+      - "range_resolution"
+  
+  # 影响程度分级
+  impact_levels:
+    negligible: 
+      pd_reduction: [0, 0.05]    # 检测概率降低比例
+      far_increase: [0, 1.1]     # 虚警率增加倍数
+    
+    moderate:
+      pd_reduction: [0.05, 0.2]
+      far_increase: [1.1, 2.0]
+    
+    significant:
+      pd_reduction: [0.2, 0.5]
+      far_increase: [2.0, 5.0]
+    
+    severe:
+      pd_reduction: [0.5, 1.0]
+      far_increase: [5.0, 100.0]
+  
+  # 报告生成
+  reporting:
+    format: "html"
+    output_dir: "outputs/reports"
+    include_sections:
+      - "executive_summary"
+      - "methodology"
+      - "wind_farm_characterization"
+      - "radar_performance"
+      - "impact_quantification"
+      - "mitigation_recommendations"
+      - "conclusions"

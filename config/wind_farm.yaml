@@ -1,0 +1,40 @@
+# 海上风电场配置
+wind_farm:
+  name: "东海示范风电场"
+  location:
+    center: [122.5, 30.8]  # 风电场中心 [经度, 纬度]
+    radius_km: 5.0         # 风电场半径
+  
+  # 36台风机配置
+  turbines:
+    - id: "WT001"
+      location: [122.45, 30.75]  # WGS84坐标 [经度, 纬度]
+      hub_height: 100            # 轮毂高度 (m)
+      rotor_diameter: 120        # 转子直径 (m)
+      blade_length: 58           # 叶片长度 (m)
+      rotation_speed: 15         # 额定转速 (RPM)
+      model: "data/wind_turbine_models/turbine2.stl"
+    
+    - id: "WT002"
+      location: [122.48, 30.77]
+      hub_height: 100
+      rotor_diameter: 120
+      blade_length: 58
+      rotation_speed: 15
+      model: "data/wind_turbine_models/turbine2.stl"
+    
+    # ... 其他34台风机配置
+    - id: "WT036"
+      location: [122.52, 30.85]
+      hub_height: 100
+      rotor_diameter: 120
+      blade_length: 58
+      rotation_speed: 15
+      model: "data/wind_turbine_models/turbine2.stl"
+  
+  # 风机布局模式
+  layout:
+    type: "grid"  # grid, circular, random
+    rows: 6
+    columns: 6
+    spacing: 800  # 风机间距 (m)

@@ -1,0 +1,61 @@
+# 检测目标配置
+targets:
+  # 空中目标（飞机）
+  airborne:
+    - id: "air_target_1"
+      type: "commercial_airliner"
+      rcs: 40.0                    # 雷达截面积 (dBsm)
+      speed_range: [200, 300]       # 速度范围 (m/s)
+      altitude_range: [3000, 10000] # 高度范围 (m)
+      flight_paths:                 # 飞行路径
+        - start: [122.6, 30.7, 5000]
+          end: [122.4, 31.0, 5000]
+          waypoints: []
+    
+    - id: "air_target_2"
+      type: "fighter_jet"
+      rcs: 5.0
+      speed_range: [300, 500]
+      altitude_range: [5000, 15000]
+      flight_paths:
+        - start: [122.2, 30.6, 8000]
+          end: [122.8, 30.6, 8000]
+          waypoints: []
+  
+  # 水面目标（舰船）
+  surface:
+    - id: "ship_target_1"
+      type: "cargo_ship"
+      rcs: 30.0                    # 雷达截面积 (dBsm)
+      speed_range: [10, 20]        # 速度范围 (m/s)
+      routes:                      # 航行路线
+        - start: [122.7, 30.75]
+          end: [122.3, 30.75]
+          waypoints: []
+    
+    - id: "ship_target_2"
+      type: "patrol_boat"
+      rcs: 15.0
+      speed_range: [20, 40]
+      routes:
+        - start: [122.4, 30.65]
+          end: [122.4, 30.95]
+          waypoints: []
+  
+  # 目标检测场景
+  scenarios:
+    - id: "scenario_1"
+      name: "典型通航场景"
+      description: "模拟风电场附近正常通航情况"
+      airborne_targets: ["air_target_1"]
+      surface_targets: []
+      # surface_targets: ["ship_target_1", "ship_target_2"]
+      duration: 3600               # 场景持续时间 (s)
+      
+    - id: "scenario_2"
+      name: "高密度交通场景"
+      description: "模拟风电场附近高密度交通情况"
+      airborne_targets: ["air_target_1", "air_target_2"]
+      surface_targets: []
+      # surface_targets: ["ship_target_1", "ship_target_2"]
+      duration: 3600

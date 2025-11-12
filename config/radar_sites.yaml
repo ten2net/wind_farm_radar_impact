@@ -1,0 +1,29 @@
+# 雷达站点配置
+radar_sites:
+  - id: "radar_coastal_1"
+    name: "海岸监视雷达站"
+    location: [122.3, 30.9]  # WGS84坐标 [经度, 纬度]
+    altitude: 50             # 海拔高度 (m)
+    type: "coastal_surveillance"
+    
+    # 雷达参数
+    parameters:
+      frequency: 9.4e9          # X波段 9.4GHz
+      peak_power: 100000        # 峰值功率 100kW
+      pulse_width: 50e-6        # 脉冲宽度 50μs
+      prf: 1000                 # 脉冲重复频率 1kHz
+      antenna_gain: 36          # 天线增益 36dB
+      beamwidth_azimuth: 1.2    # 方位波束宽度 1.2°
+      beamwidth_elevation: 4.0  # 俯仰波束宽度 4.0°
+    
+    # 探测任务
+    missions:
+      - type: "airborne_targets"    # 空中目标检测
+        scan_sector: [0, 360]       # 扫描扇区 [起始角, 结束角]
+        max_range: 100000           # 最大探测距离 100km
+        elevation_angle: 2.0        # 俯仰角 2°
+      
+      - type: "surface_targets"     # 水面目标检测
+        scan_sector: [0, 360]
+        max_range: 50000            # 最大探测距离 50km
+        elevation_angle: 0.5        # 俯仰角 0.5°
