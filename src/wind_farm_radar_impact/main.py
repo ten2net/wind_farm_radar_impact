@@ -23,6 +23,9 @@ class OffshoreWindFarmRadarImpactAssessment:
     
     def __init__(self, config_dir: str = "config", use_enhanced_simulator: bool = True):
         self.config_dir = config_dir
+        # 设置日志
+        self._setup_logging()  
+                
         self.use_enhanced_simulator = use_enhanced_simulator
         self.configs = self._load_configurations()
         self.initialize_system()
@@ -44,7 +47,7 @@ class OffshoreWindFarmRadarImpactAssessment:
                 with open(filepath, 'r', encoding='utf-8') as f:
                     configs[key] = yaml.safe_load(f)
             else:
-                print(f"警告: 配置文件 {filepath} 不存在")
+                self.logger.info(f"警告: 配置文件 {filepath} 不存在")
         
         return configs  
 
@@ -100,13 +103,13 @@ class OffshoreWindFarmRadarImpactAssessment:
        
         # 根据选择初始化仿真器
         if self.use_enhanced_simulator:
-            print("使用增强版雷达仿真器 (EnhancedWindFarmRadarSimulator)")
+            self.logger.info("使用增强版雷达仿真器 (EnhancedWindFarmRadarSimulator)")
             self.radar_simulator = EnhancedWindFarmRadarSimulator(
                 radar_config, self.wind_farm_manager, self.target_manager,
                 signal_processing_config=signal_processing_config
             )
         else:
-            print("使用基础版雷达仿真器 (WindFarmRadarSimulator)")
+            self.logger.info("使用基础版雷达仿真器 (WindFarmRadarSimulator)")
             self.radar_simulator = WindFarmRadarSimulator(
                 radar_config, self.wind_farm_manager, self.target_manager
             )
@@ -123,10 +126,7 @@ class OffshoreWindFarmRadarImpactAssessment:
         # 初始化可视化工具
         self.radar_visualizer = RadarVisualizer()
         self.signal_visualizer = SignalVisualizer()
-        self.performance_plotter = PerformancePlotter()
-        
-        # 设置日志
-        self._setup_logging()  
+        self.performance_plotter = PerformancePlotter()  
         
         # 创建输出目录
         self.output_dir = "outputs"
@@ -136,70 +136,80 @@ class OffshoreWindFarmRadarImpactAssessment:
         
     def _setup_logging(self):
         """设置日志"""
+        self.log_dir="logs"
+        os.makedirs("self.log_dir", exist_ok=True)      
         logging.basicConfig(
             level=logging.INFO,
-            format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+            format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+            datefmt='%Y-%m-%d %H:%M:%S',
+            handlers=[
+                logging.FileHandler(f"{self.log_dir}/wind_farm_radar_impact_system.log"),
+                logging.StreamHandler()
+            ],
+            force=True
+            
         )
         self.logger = logging.getLogger(__name__)              
     
     def _print_signal_processing_config_info(self, config: SignalProcessingConfig):
+        self.logger.info("打印信号处理配置信息>>>>>>>>>>>>")
         """打印信号处理配置信息"""
-        print("\n信号处理配置:")
-        print(f"  处理级别: {config.level.value}")
-        print(f"  CFAR算法: {config.cfar_type.value}")
-        print(f"  DOA算法: {config.doa_type.value}")
-        print(f"  CFAR参数: {config.cfar_params}")
+        self.logger.info("\n信号处理配置:")
+        self.logger.info(f"  处理级别: {config.level.value}")
+        self.logger.info(f"  CFAR算法: {config.cfar_type.value}")
+        self.logger.info(f"  DOA算法: {config.doa_type.value}")
+        self.logger.info(f"  CFAR参数: {config.cfar_params}")
         if 'scanangles' in config.doa_params:
             scanangles = config.doa_params['scanangles']
             if hasattr(scanangles, 'min') and hasattr(scanangles, 'max'):
-                print(f"  DOA参数: 扫描角度范围 {scanangles.min()}° 到 {scanangles.max()}°")
+                self.logger.info(f"  DOA参数: 扫描角度范围 {scanangles.min()}° 到 {scanangles.max()}°")
             else:
-                print(f"  DOA参数: 扫描角度 {scanangles}")
+                self.logger.info(f"  DOA参数: 扫描角度 {scanangles}")
                     
     def run_complete_assessment(self, scenario_id: str = "scenario_1") -> Dict[str, Any]:
         """运行完整评估流程"""
-        print("=" * 60)
-        print("海上风电场雷达影响评估系统")
-        print("=" * 60)
+        self.logger.info("=" * 60)
+        self.logger.info("海上风电场雷达影响评估系统")
+        self.logger.info("=" * 60)
         
         # 1. 基准仿真（无风电场）
-        print("\n1. 执行基准仿真（无风电场）...")
+        self.logger.info("\n1. 执行基准仿真（无风电场）...")
         baseline_results = self.run_baseline_simulation(scenario_id)
         
         # 2. 风电场仿真
-        print("\n2. 执行风电场场景仿真...")
+        self.logger.info("\n2. 执行风电场场景仿真...")
         wind_farm_results = self.run_wind_farm_simulation(scenario_id)
         
         # 3. 信号处理分析（仅增强版仿真器）
         if self.use_enhanced_simulator:
-            print("\n3. 执行信号处理分析...")
+            self.logger.info("\n3. 执行信号处理分析...")
             self.analyze_signal_processing_results(wind_farm_results)
         
         # 4. 影响评估
-        print("\n4. 执行影响评估...")
+        self.logger.info("\n4. 执行影响评估...")
         impact_assessment = self.impact_assessor.assess_impact(
             baseline_results, wind_farm_results
         )
         
         # 5. 生成报告
-        print("\n5. 生成评估报告...")
+        self.logger.info("\n5. 生成评估报告...")
         report = self.report_generator.generate_comprehensive_report(
             baseline_results, wind_farm_results, impact_assessment
         )
         
         # 6. 可视化结果
-        print("\n6. 生成可视化结果...")
+        self.logger.info("\n6. 生成可视化结果...")
         self.generate_comprehensive_visualizations(
             baseline_results, wind_farm_results, impact_assessment, report
         )
         
         # 7. 保存结果
-        print("\n7. 保存评估结果...")
+        self.logger.info("\n7. 保存评估结果...")
         self.save_assessment_results(
             baseline_results, wind_farm_results, impact_assessment, report
         )
         
-        print("\n评估完成！")
+        self.logger.info("\n评估完成！")
         return {
             'baseline': baseline_results,
             'wind_farm': wind_farm_results,
@@ -213,7 +223,7 @@ class OffshoreWindFarmRadarImpactAssessment:
                                            report: Dict[str, Any]):
         """生成全面的可视化结果"""
         try:
-            print("\n生成综合可视化结果...")
+            self.logger.info("\n生成综合可视化结果...")
             
             # 1. 雷达场景可视化
             self._generate_radar_scenario_plots()
@@ -234,16 +244,16 @@ class OffshoreWindFarmRadarImpactAssessment:
             # 6. 时间序列可视化
             self._generate_time_series_plots(baseline_results, wind_farm_results)
             
-            print(f"\n所有可视化结果已保存到: {self.output_dir}/")
+            self.logger.info(f"\n所有可视化结果已保存到: {self.output_dir}/")
             
         except Exception as e:
             self.logger.error(f"生成可视化结果失败: {e}")
-            print(f"可视化失败: {e}")
+            self.logger.info(f"可视化失败: {e}")
     
     def _generate_radar_scenario_plots(self):
         """生成雷达场景图"""
         try:
-            print("  生成雷达场景图...")
+            self.logger.info("  生成雷达场景图...")
             
             # 绘制雷达场景
             fig1 = self.radar_visualizer.plot_radar_scenario(
@@ -266,15 +276,15 @@ class OffshoreWindFarmRadarImpactAssessment:
     def _generate_signal_processing_plots(self, wind_farm_results: Dict[str, Any]):
         """生成信号处理结果图"""
         try:
-            print("  生成信号处理结果图...")
+            self.logger.info("  生成信号处理结果图...")
             
             if not hasattr(self.radar_simulator, 'get_processing_results'):
-                print("    警告: 仿真器不支持信号处理结果获取")
+                self.logger.info("    警告: 仿真器不支持信号处理结果获取")
                 return
             
             processing_results = self.radar_simulator.get_processing_results()
             if not processing_results:
-                print("    警告: 无信号处理结果可用")
+                self.logger.info("    警告: 无信号处理结果可用")
                 return
             
             # 使用第一个时间步的结果
@@ -325,7 +335,7 @@ class OffshoreWindFarmRadarImpactAssessment:
                                 wind_farm_results: Dict[str, Any]):
         """生成检测结果图"""
         try:
-            print("  生成检测结果图...")
+            self.logger.info("  生成检测结果图...")
             
             # 1. 检测数量随时间变化
             if 'timesteps' in wind_farm_results:
@@ -374,7 +384,7 @@ class OffshoreWindFarmRadarImpactAssessment:
                                              impact_assessment: Dict[str, Any]):
         """生成性能对比图"""
         try:
-            print("  生成性能对比图...")
+            self.logger.info("  生成性能对比图...")
             
             # 1. 性能指标对比
             performance_metrics = {}
@@ -421,7 +431,7 @@ class OffshoreWindFarmRadarImpactAssessment:
                                         report: Dict[str, Any]):
         """生成影响评估图"""
         try:
-            print("  生成影响评估图...")
+            self.logger.info("  生成影响评估图...")
             
             # 1. 影响等级图
             fig1 = self.performance_plotter.plot_impact_level(impact_assessment)
@@ -430,7 +440,7 @@ class OffshoreWindFarmRadarImpactAssessment:
                 self._safe_layout_adjustment(fig1)
                 plt.savefig(f"{self.output_dir}/figures/impact_level.png", dpi=300, bbox_inches='tight')
                 plt.close(fig1)
-                print("    ✓ 影响等级图已保存")
+                self.logger.info("    ✓ 影响等级图已保存")
             
             # 2. 检测性能影响图
             detection_impact = impact_assessment.get('detection_performance_impact', {})
@@ -467,7 +477,7 @@ class OffshoreWindFarmRadarImpactAssessment:
                 self._safe_layout_adjustment(fig2)
                 plt.savefig(f"{self.output_dir}/figures/detection_performance_impact.png", dpi=300, bbox_inches='tight')
                 plt.close(fig2)
-                print("    ✓ 检测性能影响图已保存")
+                self.logger.info("    ✓ 检测性能影响图已保存")
             
             # 3. 总体影响雷达图
             if hasattr(self.performance_plotter, 'plot_impact_radar'):
@@ -476,7 +486,7 @@ class OffshoreWindFarmRadarImpactAssessment:
                     self._safe_layout_adjustment(fig3)
                     plt.savefig(f"{self.output_dir}/figures/impact_radar.png", dpi=300, bbox_inches='tight')
                     plt.close(fig3)
-                    print("    ✓ 总体影响雷达图已保存")
+                    self.logger.info("    ✓ 总体影响雷达图已保存")
             
             # 4. 虚警率影响图
             false_alarm_impact = impact_assessment.get('false_alarm_impact', {})
@@ -511,11 +521,11 @@ class OffshoreWindFarmRadarImpactAssessment:
                 self._safe_layout_adjustment(fig4)
                 plt.savefig(f"{self.output_dir}/figures/false_alarm_impact.png", dpi=300, bbox_inches='tight')
                 plt.close(fig4)
-                print("    ✓ 虚警率影响图已保存")
+                self.logger.info("    ✓ 虚警率影响图已保存")
                     
         except Exception as e:
             self.logger.error(f"生成影响评估图失败: {e}")
-            print(f"    错误: {e}")
+            self.logger.info(f"    错误: {e}")
 
     def _safe_layout_adjustment(self, fig):
         """安全的布局调整方法，避免tight_layout警告"""
@@ -536,7 +546,7 @@ class OffshoreWindFarmRadarImpactAssessment:
                                   wind_farm_results: Dict[str, Any]):
         """生成时间序列图"""
         try:
-            print("  生成时间序列图...")
+            self.logger.info("  生成时间序列图...")
             
             # 1. 检测数量时间序列
             if 'timesteps' in baseline_results and 'timesteps' in wind_farm_results:
@@ -631,7 +641,7 @@ class OffshoreWindFarmRadarImpactAssessment:
     def analyze_signal_processing_results(self, simulation_results: Dict[str, Any]):
         """分析信号处理结果"""
         if not self.use_enhanced_simulator:
-            print("警告: 只有增强版仿真器支持信号处理分析")
+            self.logger.info("警告: 只有增强版仿真器支持信号处理分析")
             return
         
         # 获取信号处理结果
@@ -649,55 +659,55 @@ class OffshoreWindFarmRadarImpactAssessment:
     def print_signal_processing_summary(self, processing_results):
         """打印信号处理摘要"""
         if not processing_results:
-            print("无信号处理结果可用")
+            self.logger.info("无信号处理结果可用")
             return
         
         # 分析第一个时间步的结果
         first_result = processing_results[0]
         signal_processing = first_result.get('signal_processing', {})
         
-        print("\n" + "=" * 60)
-        print("信号处理结果摘要")
-        print("=" * 60)
+        self.logger.info("\n" + "=" * 60)
+        self.logger.info("信号处理结果摘要")
+        self.logger.info("=" * 60)
         
         # 处理级别信息
         processing_level = signal_processing.get('processing_level', 'unknown')
-        print(f"处理级别: {processing_level}")
+        self.logger.info(f"处理级别: {processing_level}")
         
         # 检测结果
         detections = first_result.get('detections', {})
         detection_count = len(detections.get('associated_detections', []))
-        print(f"检测目标数量: {detection_count}")
+        self.logger.info(f"检测目标数量: {detection_count}")
         
         # 杂波分析
         clutter_analysis = first_result.get('clutter_analysis', {})
         clutter_power = clutter_analysis.get('mean_power', 0)
-        print(f"平均杂波功率: {clutter_power:.2f} dB")
+        self.logger.info(f"平均杂波功率: {clutter_power:.2f} dB")
         
         # CFAR检测信息
         if 'cfar_detections' in signal_processing:
             cfar_info = signal_processing['cfar_detections']
             algorithm = cfar_info.get('algorithm', 'unknown')
-            print(f"CFAR算法: {algorithm}")
+            self.logger.info(f"CFAR算法: {algorithm}")
         
         # DOA估计信息
         if 'doa_estimates' in signal_processing:
             doa_info = signal_processing['doa_estimates']
             if doa_info.get('available', False):
                 doa_angles = doa_info.get('doa_angles', [])
-                print(f"DOA估计角度: {doa_angles}")
+                self.logger.info(f"DOA估计角度: {doa_angles}")
     
     def print_performance_report(self, performance_report):
         """打印性能报告"""
-        print("\n" + "=" * 60)
-        print("性能报告")
-        print("=" * 60)
+        self.logger.info("\n" + "=" * 60)
+        self.logger.info("性能报告")
+        self.logger.info("=" * 60)
         
         for key, value in performance_report.items():
             if isinstance(value, float):
-                print(f"{key}: {value:.4f}")
+                self.logger.info(f"{key}: {value:.4f}")
             else:
-                print(f"{key}: {value}")
+                self.logger.info(f"{key}: {value}")
     
     def generate_visualizations(self, baseline_results: Dict[str, Any], 
                               wind_farm_results: Dict[str, Any]):
@@ -728,21 +738,21 @@ class OffshoreWindFarmRadarImpactAssessment:
                         plt.savefig("outputs/figures/range_doppler.png", dpi=300, bbox_inches='tight')
                         plt.close(fig3)
         
-        print("可视化结果已保存到 outputs/ 目录")
+        self.logger.info("可视化结果已保存到 outputs/ 目录")
     
     def run_sensitivity_analysis(self, parameters: Dict[str, Any]) -> Dict[str, Any]:
         """运行敏感性分析"""
-        print("执行敏感性分析...")
+        self.logger.info("执行敏感性分析...")
         
         sensitivity_results = {}
         
         # 分析不同信号处理参数的影响
         for param_name, param_values in parameters.items():
-            print(f"分析参数: {param_name}")
+            self.logger.info(f"分析参数: {param_name}")
             param_results = []
             
             for value in param_values:
-                print(f"  值: {value}")
+                self.logger.info(f"  值: {value}")
                 
                 # 修改信号处理参数
                 if hasattr(self.radar_simulator, 'set_processing_level'):
@@ -764,7 +774,7 @@ class OffshoreWindFarmRadarImpactAssessment:
     def compare_processing_levels(self):
         """比较不同处理级别的性能"""
         if not self.use_enhanced_simulator:
-            print("只有增强版仿真器支持处理级别比较")
+            self.logger.info("只有增强版仿真器支持处理级别比较")
             return {}
         
         processing_levels = [
@@ -776,7 +786,7 @@ class OffshoreWindFarmRadarImpactAssessment:
         comparison_results = {}
         
         for level in processing_levels:
-            print(f"\n测试处理级别: {level.value}")
+            self.logger.info(f"\n测试处理级别: {level.value}")
             
             # 设置处理级别
             self.radar_simulator.set_processing_level(level)
@@ -798,18 +808,18 @@ class OffshoreWindFarmRadarImpactAssessment:
     
     def print_processing_comparison(self, comparison_results):
         """打印处理级别比较结果"""
-        print("\n" + "=" * 60)
-        print("处理级别性能比较")
-        print("=" * 60)
+        self.logger.info("\n" + "=" * 60)
+        self.logger.info("处理级别性能比较")
+        self.logger.info("=" * 60)
         
         for level, data in comparison_results.items():
             performance = data.get('performance', {})
             avg_time = performance.get('average_processing_time', 0)
             total_detections = performance.get('total_detections', 0)
             
-            print(f"\n{level.upper()}:")
-            print(f"  平均处理时间: {avg_time:.4f} 秒")
-            print(f"  总检测数量: {total_detections}")
+            self.logger.info(f"\n{level.upper()}:")
+            self.logger.info(f"  平均处理时间: {avg_time:.4f} 秒")
+            self.logger.info(f"  总检测数量: {total_detections}")
     
     def save_assessment_results(self, baseline_results: Dict[str, Any],
                               wind_farm_results: Dict[str, Any],
@@ -852,30 +862,30 @@ class OffshoreWindFarmRadarImpactAssessment:
         with open(f"{output_dir}/data/assessment_report_{timestamp}.json", 'w', encoding='utf-8') as f:
             json.dump(report, f, indent=2, ensure_ascii=False)
         
-        print(f"结果已保存到: {output_dir}/data/assessment_results_{timestamp}.*")
+        self.logger.info(f"结果已保存到: {output_dir}/data/assessment_results_{timestamp}.*")
     
     def print_summary(self, impact_assessment: Dict[str, Any]):
         """打印评估摘要"""
-        print("\n" + "=" * 60)
-        print("评估摘要")
-        print("=" * 60)
+        self.logger.info("\n" + "=" * 60)
+        self.logger.info("评估摘要")
+        self.logger.info("=" * 60)
         
         overall_impact = impact_assessment.get('overall_impact_level', 'unknown')
         pd_impact = impact_assessment.get('detection_performance_impact', {})
         far_impact = impact_assessment.get('false_alarm_impact', {})
         
-        print(f"总体影响等级: {overall_impact.upper()}")
-        print(f"检测概率降低: {pd_impact.get('pd_reduction', 0):.1%}")
-        print(f"虚警率增加: {far_impact.get('far_increase', 0):.1f}倍")
-        print(f"检测性能影响: {pd_impact.get('impact_level', 'unknown')}")
-        print(f"虚警影响: {far_impact.get('impact_level', 'unknown')}")
+        self.logger.info(f"总体影响等级: {overall_impact.upper()}")
+        self.logger.info(f"检测概率降低: {pd_impact.get('pd_reduction', 0):.1%}")
+        self.logger.info(f"虚警率增加: {far_impact.get('far_increase', 0):.1f}倍")
+        self.logger.info(f"检测性能影响: {pd_impact.get('impact_level', 'unknown')}")
+        self.logger.info(f"虚警影响: {far_impact.get('impact_level', 'unknown')}")
         
         # 如果使用增强版仿真器，显示信号处理相关信息
         if self.use_enhanced_simulator and hasattr(self.radar_simulator, 'generate_performance_report'):
             performance_report = self.radar_simulator.generate_performance_report()
-            print(f"\n信号处理性能:")
-            print(f"  平均处理时间: {performance_report.get('average_processing_time', 0):.4f} 秒")
-            print(f"  总检测数量: {performance_report.get('total_detections', 0)}")
+            self.logger.info(f"\n信号处理性能:")
+            self.logger.info(f"  平均处理时间: {performance_report.get('average_processing_time', 0):.4f} 秒")
+            self.logger.info(f"  总检测数量: {performance_report.get('total_detections', 0)}")
 
 def main():
     """主函数"""
