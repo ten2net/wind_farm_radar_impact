@@ -76,7 +76,7 @@ class SignalVisualizer:
             data = range_doppler_db
         
         im = ax.imshow(data, aspect='auto', cmap='jet', 
-                      extent=[0, data.shape[1], 0, data.shape[0]])
+                      extent=[0, data.shape[1], 0, data.shape[0]]) # type: ignore
         ax.set_xlabel('Range Bin')
         ax.set_ylabel('Doppler Bin')
         ax.set_title(f'Range-Doppler Map (Time Step: {time_step})')
