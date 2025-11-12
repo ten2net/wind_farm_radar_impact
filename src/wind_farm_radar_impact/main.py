@@ -12,7 +12,6 @@ from wind_farm_radar_impact.processing import get_default_signal_processing_conf
 from wind_farm_radar_impact.analysis.impact_assessor import WindFarmImpactAssessor
 from wind_farm_radar_impact.analysis.report_generator import ReportGenerator
 from wind_farm_radar_impact.visualization import PerformancePlotter, RadarVisualizer, SignalVisualizer
-import pprint
 import matplotlib.pyplot as plt
 import logging
 
@@ -131,7 +130,9 @@ class OffshoreWindFarmRadarImpactAssessment:
         
         # 创建输出目录
         self.output_dir = "outputs"
-        os.makedirs(self.output_dir, exist_ok=True)        
+        sub_dirs=["data","figures","reports"]
+        for dir in sub_dirs:
+            os.makedirs(f"{self.output_dir}/{dir}", exist_ok=True)      
         
     def _setup_logging(self):
         """设置日志"""
@@ -248,7 +249,7 @@ class OffshoreWindFarmRadarImpactAssessment:
             fig1 = self.radar_visualizer.plot_radar_scenario(
                 self.wind_farm_manager, self.target_manager, current_time=0
             )
-            plt.savefig(f"{self.output_dir}/radar_scenario.png", dpi=300, bbox_inches='tight')
+            plt.savefig(f"{self.output_dir}/figures/radar_scenario.png", dpi=300, bbox_inches='tight')
             plt.close(fig1)
             
             # 绘制雷达覆盖范围
@@ -256,7 +257,7 @@ class OffshoreWindFarmRadarImpactAssessment:
                 fig2 = self.radar_visualizer.plot_radar_coverage(
                     self.wind_farm_manager, self.target_manager
                 )
-                plt.savefig(f"{self.output_dir}/radar_coverage.png", dpi=300, bbox_inches='tight')
+                plt.savefig(f"{self.output_dir}/figures/radar_coverage.png", dpi=300, bbox_inches='tight')
                 plt.close(fig2)
             
         except Exception as e:
@@ -285,7 +286,7 @@ class OffshoreWindFarmRadarImpactAssessment:
                 rd_map = signal_processing['range_doppler_db']
                 fig1 = self.signal_visualizer.plot_range_doppler(rd_map, time_step=0)
                 if fig1 is not None:
-                    plt.savefig(f"{self.output_dir}/range_doppler.png", dpi=300, bbox_inches='tight')
+                    plt.savefig(f"{self.output_dir}/figures/range_doppler.png", dpi=300, bbox_inches='tight')
                     plt.close(fig1)
             
             # 2. CFAR检测结果
@@ -294,7 +295,7 @@ class OffshoreWindFarmRadarImpactAssessment:
                 rd_map = signal_processing['range_doppler_db']
                 fig2 = self.signal_visualizer.plot_cfar_detections(rd_map, cfar_result)
                 if fig2 is not None:
-                    plt.savefig(f"{self.output_dir}/cfar_detections.png", dpi=300, bbox_inches='tight')
+                    plt.savefig(f"{self.output_dir}/figures/cfar_detections.png", dpi=300, bbox_inches='tight')
                     plt.close(fig2)
             
             # 3. DOA估计结果
@@ -306,7 +307,7 @@ class OffshoreWindFarmRadarImpactAssessment:
                                                                                              np.arange(-90, 91, 1))
                     fig3 = self.signal_visualizer.plot_doa_spectrum(doa_spectrum, scanangles)
                     if fig3 is not None:
-                        plt.savefig(f"{self.output_dir}/doa_spectrum.png", dpi=300, bbox_inches='tight')
+                        plt.savefig(f"{self.output_dir}/figures/doa_spectrum.png", dpi=300, bbox_inches='tight')
                         plt.close(fig3)
             
             # 4. 距离剖面图
@@ -314,7 +315,7 @@ class OffshoreWindFarmRadarImpactAssessment:
                 range_profile = signal_processing['range_profile_db']
                 fig4 = self.signal_visualizer.plot_range_profile(range_profile)
                 if fig4 is not None:
-                    plt.savefig(f"{self.output_dir}/range_profile.png", dpi=300, bbox_inches='tight')
+                    plt.savefig(f"{self.output_dir}/figures/range_profile.png", dpi=300, bbox_inches='tight')
                     plt.close(fig4)
             
         except Exception as e:
@@ -331,7 +332,7 @@ class OffshoreWindFarmRadarImpactAssessment:
                 detection_results = [step.get('detections', {}) for step in wind_farm_results['timesteps']]
                 fig1 = self.radar_visualizer.plot_detection_results(detection_results)
                 if fig1 is not None:
-                    plt.savefig(f"{self.output_dir}/detection_count_vs_time.png", dpi=300, bbox_inches='tight')
+                    plt.savefig(f"{self.output_dir}/figures/detection_count_vs_time.png", dpi=300, bbox_inches='tight')
                     plt.close(fig1)
             
             # 2. 检测阈值对比
@@ -355,14 +356,14 @@ class OffshoreWindFarmRadarImpactAssessment:
                     ax.grid(True)
                     
                     plt.tight_layout()
-                    plt.savefig(f"{self.output_dir}/detection_threshold_comparison.png", dpi=300, bbox_inches='tight')
+                    plt.savefig(f"{self.output_dir}/figures/detection_threshold_comparison.png", dpi=300, bbox_inches='tight')
                     plt.close(fig2)
             
             # 3. 检测概率对比
             if hasattr(self.radar_visualizer, 'plot_detection_probability'):
                 fig3 = self.radar_visualizer.plot_detection_probability(baseline_results, wind_farm_results)
                 if fig3 is not None:
-                    plt.savefig(f"{self.output_dir}/detection_probability_comparison.png", dpi=300, bbox_inches='tight')
+                    plt.savefig(f"{self.output_dir}/figures/detection_probability_comparison.png", dpi=300, bbox_inches='tight')
                     plt.close(fig3)
                     
         except Exception as e:
@@ -396,21 +397,21 @@ class OffshoreWindFarmRadarImpactAssessment:
             if performance_metrics:
                 fig1 = self.performance_plotter.plot_performance_comparison(performance_metrics)
                 if fig1 is not None:
-                    plt.savefig(f"{self.output_dir}/performance_comparison.png", dpi=300, bbox_inches='tight')
+                    plt.savefig(f"{self.output_dir}/figures/performance_comparison.png", dpi=300, bbox_inches='tight')
                     plt.close(fig1)
             
             # 2. 处理时间对比
             if hasattr(self.performance_plotter, 'plot_processing_time_comparison'):
                 fig2 = self.performance_plotter.plot_processing_time_comparison(baseline_results, wind_farm_results)
                 if fig2 is not None:
-                    plt.savefig(f"{self.output_dir}/processing_time_comparison.png", dpi=300, bbox_inches='tight')
+                    plt.savefig(f"{self.output_dir}/figures/processing_time_comparison.png", dpi=300, bbox_inches='tight')
                     plt.close(fig2)
             
             # 3. 杂波功率对比
             if hasattr(self.performance_plotter, 'plot_clutter_power_comparison'):
                 fig3 = self.performance_plotter.plot_clutter_power_comparison(baseline_results, wind_farm_results)
                 if fig3 is not None:
-                    plt.savefig(f"{self.output_dir}/clutter_power_comparison.png", dpi=300, bbox_inches='tight')
+                    plt.savefig(f"{self.output_dir}/figures/clutter_power_comparison.png", dpi=300, bbox_inches='tight')
                     plt.close(fig3)
                     
         except Exception as e:
@@ -427,7 +428,7 @@ class OffshoreWindFarmRadarImpactAssessment:
             if fig1 is not None:
                 # 使用更安全的布局调整方法
                 self._safe_layout_adjustment(fig1)
-                plt.savefig(f"{self.output_dir}/impact_level.png", dpi=300, bbox_inches='tight')
+                plt.savefig(f"{self.output_dir}/figures/impact_level.png", dpi=300, bbox_inches='tight')
                 plt.close(fig1)
                 print("    ✓ 影响等级图已保存")
             
@@ -464,7 +465,7 @@ class OffshoreWindFarmRadarImpactAssessment:
                 
                 # 使用安全的布局调整
                 self._safe_layout_adjustment(fig2)
-                plt.savefig(f"{self.output_dir}/detection_performance_impact.png", dpi=300, bbox_inches='tight')
+                plt.savefig(f"{self.output_dir}/figures/detection_performance_impact.png", dpi=300, bbox_inches='tight')
                 plt.close(fig2)
                 print("    ✓ 检测性能影响图已保存")
             
@@ -473,7 +474,7 @@ class OffshoreWindFarmRadarImpactAssessment:
                 fig3 = self.performance_plotter.plot_impact_radar(impact_assessment)
                 if fig3 is not None:
                     self._safe_layout_adjustment(fig3)
-                    plt.savefig(f"{self.output_dir}/impact_radar.png", dpi=300, bbox_inches='tight')
+                    plt.savefig(f"{self.output_dir}/figures/impact_radar.png", dpi=300, bbox_inches='tight')
                     plt.close(fig3)
                     print("    ✓ 总体影响雷达图已保存")
             
@@ -508,7 +509,7 @@ class OffshoreWindFarmRadarImpactAssessment:
                         f'{value:.2f}', ha='center', va='bottom')
                 
                 self._safe_layout_adjustment(fig4)
-                plt.savefig(f"{self.output_dir}/false_alarm_impact.png", dpi=300, bbox_inches='tight')
+                plt.savefig(f"{self.output_dir}/figures/false_alarm_impact.png", dpi=300, bbox_inches='tight')
                 plt.close(fig4)
                 print("    ✓ 虚警率影响图已保存")
                     
@@ -558,7 +559,7 @@ class OffshoreWindFarmRadarImpactAssessment:
                     ax.grid(True)
                     
                     plt.tight_layout()
-                    plt.savefig(f"{self.output_dir}/detection_time_series.png", dpi=300, bbox_inches='tight')
+                    plt.savefig(f"{self.output_dir}/figures/detection_time_series.png", dpi=300, bbox_inches='tight')
                     plt.close(fig1)
             
             # 2. 杂波功率时间序列
@@ -582,14 +583,14 @@ class OffshoreWindFarmRadarImpactAssessment:
                     ax.grid(True)
                     
                     plt.tight_layout()
-                    plt.savefig(f"{self.output_dir}/clutter_power_time_series.png", dpi=300, bbox_inches='tight')
+                    plt.savefig(f"{self.output_dir}/figures/clutter_power_time_series.png", dpi=300, bbox_inches='tight')
                     plt.close(fig2)
             
             # 3. 处理时间时间序列
             if hasattr(self.performance_plotter, 'plot_processing_time_series'):
                 fig3 = self.performance_plotter.plot_processing_time_series(baseline_results, wind_farm_results)
                 if fig3 is not None:
-                    plt.savefig(f"{self.output_dir}/processing_time_series.png", dpi=300, bbox_inches='tight')
+                    plt.savefig(f"{self.output_dir}/figures/processing_time_series.png", dpi=300, bbox_inches='tight')
                     plt.close(fig3)
                     
         except Exception as e:
@@ -844,14 +845,14 @@ class OffshoreWindFarmRadarImpactAssessment:
                 performance_report = self.radar_simulator.generate_performance_report()
                 data['performance_report'] = performance_report
         
-        with open(f"{output_dir}/assessment_results_{timestamp}.pkl", 'wb') as f:
+        with open(f"{output_dir}/data/assessment_results_{timestamp}.pkl", 'wb') as f:
             pickle.dump(data, f)
         
         # 保存JSON报告
-        with open(f"{output_dir}/assessment_report_{timestamp}.json", 'w', encoding='utf-8') as f:
+        with open(f"{output_dir}/data/assessment_report_{timestamp}.json", 'w', encoding='utf-8') as f:
             json.dump(report, f, indent=2, ensure_ascii=False)
         
-        print(f"结果已保存到: {output_dir}/assessment_results_{timestamp}.pkl")
+        print(f"结果已保存到: {output_dir}/data/assessment_results_{timestamp}.*")
     
     def print_summary(self, impact_assessment: Dict[str, Any]):
         """打印评估摘要"""
