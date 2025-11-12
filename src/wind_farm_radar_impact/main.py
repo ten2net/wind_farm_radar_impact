@@ -266,7 +266,7 @@ class OffshoreWindFarmRadarImpactAssessment:
             
             # 绘制雷达覆盖范围
             if hasattr(self.radar_visualizer, 'plot_radar_coverage'):
-                fig2 = self.radar_visualizer.plot_radar_coverage(
+                fig2 = self.radar_visualizer.plot_radar_coverage( # type: ignore
                     self.wind_farm_manager, self.target_manager
                 )
                 plt.savefig(f"{self.output_dir}/figures/radar_coverage.png", dpi=300, bbox_inches='tight')
@@ -284,7 +284,7 @@ class OffshoreWindFarmRadarImpactAssessment:
                 self.logger.info("    警告: 仿真器不支持信号处理结果获取")
                 return
             
-            processing_results = self.radar_simulator.get_processing_results()
+            processing_results = self.radar_simulator.get_processing_results() # type: ignore
             if not processing_results:
                 self.logger.info("    警告: 无信号处理结果可用")
                 return
@@ -315,7 +315,7 @@ class OffshoreWindFarmRadarImpactAssessment:
                 doa_result = signal_processing['doa_estimates']
                 if doa_result.get('available', False) and 'spectrum' in doa_result:
                     doa_spectrum = doa_result['spectrum']
-                    scanangles = self.radar_simulator.signal_processing_config.doa_params.get('scanangles', 
+                    scanangles = self.radar_simulator.signal_processing_config.doa_params.get('scanangles',  # type: ignore
                                                                                              np.arange(-90, 91, 1))
                     fig3 = self.signal_visualizer.plot_doa_spectrum(doa_spectrum, scanangles)
                     if fig3 is not None:
@@ -373,7 +373,7 @@ class OffshoreWindFarmRadarImpactAssessment:
             
             # 3. 检测概率对比
             if hasattr(self.radar_visualizer, 'plot_detection_probability'):
-                fig3 = self.radar_visualizer.plot_detection_probability(baseline_results, wind_farm_results)
+                fig3 = self.radar_visualizer.plot_detection_probability(baseline_results, wind_farm_results) # type: ignore
                 if fig3 is not None:
                     plt.savefig(f"{self.output_dir}/figures/detection_probability_comparison.png", dpi=300, bbox_inches='tight')
                     plt.close(fig3)
@@ -648,14 +648,14 @@ class OffshoreWindFarmRadarImpactAssessment:
         
         # 获取信号处理结果
         if hasattr(self.radar_simulator, 'get_processing_results'):
-            processing_results = self.radar_simulator.get_processing_results()
+            processing_results = self.radar_simulator.get_processing_results() # type: ignore
             
             # 打印信号处理摘要
             self.print_signal_processing_summary(processing_results)
             
             # 生成性能报告
             if hasattr(self.radar_simulator, 'generate_performance_report'):
-                performance_report = self.radar_simulator.generate_performance_report()
+                performance_report = self.radar_simulator.generate_performance_report() # type: ignore
                 self.print_performance_report(performance_report)
     
     def print_signal_processing_summary(self, processing_results):
@@ -723,7 +723,7 @@ class OffshoreWindFarmRadarImpactAssessment:
         
         # 只有增强版仿真器有信号处理结果
         if self.use_enhanced_simulator and hasattr(self.radar_simulator, 'get_processing_results'):
-            processing_results = self.radar_simulator.get_processing_results()
+            processing_results = self.radar_simulator.get_processing_results() # type: ignore
             
             if processing_results:
                 # 绘制检测结果
@@ -760,7 +760,7 @@ class OffshoreWindFarmRadarImpactAssessment:
                 if hasattr(self.radar_simulator, 'set_processing_level'):
                     # 这里可以根据参数名称设置不同的处理级别
                     if param_name == "processing_level":
-                        self.radar_simulator.set_processing_level(value)
+                        self.radar_simulator.set_processing_level(value) # type: ignore
                 
                 # 运行仿真
                 results = self.run_wind_farm_simulation("scenario_1")
@@ -791,14 +791,14 @@ class OffshoreWindFarmRadarImpactAssessment:
             self.logger.info(f"\n测试处理级别: {level.value}")
             
             # 设置处理级别
-            self.radar_simulator.set_processing_level(level)
+            self.radar_simulator.set_processing_level(level) # type: ignore
             
             # 运行仿真
             results = self.run_wind_farm_simulation("scenario_1")
             
             # 获取性能指标
             if hasattr(self.radar_simulator, 'generate_performance_report'):
-                performance = self.radar_simulator.generate_performance_report()
+                performance = self.radar_simulator.generate_performance_report() # type: ignore
                 comparison_results[level.value] = {
                     'results': results,
                     'performance': performance
@@ -850,11 +850,11 @@ class OffshoreWindFarmRadarImpactAssessment:
         
         # 如果使用增强版仿真器，保存信号处理结果
         if self.use_enhanced_simulator and hasattr(self.radar_simulator, 'get_processing_results'):
-            processing_results = self.radar_simulator.get_processing_results()
+            processing_results = self.radar_simulator.get_processing_results() # type: ignore
             data['signal_processing_results'] = processing_results
             
             if hasattr(self.radar_simulator, 'generate_performance_report'):
-                performance_report = self.radar_simulator.generate_performance_report()
+                performance_report = self.radar_simulator.generate_performance_report() # type: ignore
                 data['performance_report'] = performance_report
         
         with open(f"{output_dir}/data/assessment_results_{timestamp}.pkl", 'wb') as f:
@@ -884,7 +884,7 @@ class OffshoreWindFarmRadarImpactAssessment:
         
         # 如果使用增强版仿真器，显示信号处理相关信息
         if self.use_enhanced_simulator and hasattr(self.radar_simulator, 'generate_performance_report'):
-            performance_report = self.radar_simulator.generate_performance_report()
+            performance_report = self.radar_simulator.generate_performance_report() # type: ignore
             self.logger.info(f"\n信号处理性能:")
             self.logger.info(f"  平均处理时间: {performance_report.get('average_processing_time', 0):.4f} 秒")
             self.logger.info(f"  总检测数量: {performance_report.get('total_detections', 0)}")
@@ -905,6 +905,6 @@ def main():
     
     # 打印摘要
     assessment_system.print_summary(results['impact_assessment'])
-
+ 
 if __name__ == "__main__":
     main()
