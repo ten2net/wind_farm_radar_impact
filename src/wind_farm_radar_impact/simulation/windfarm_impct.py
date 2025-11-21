@@ -382,9 +382,6 @@ class WindFarmImpactAnalyzer:
             dn=pulses
             )  
         
-        # 应用fftshift将零多普勒移到中心
-        # rd_map = np.fft.fftshift(rd_map, axes=1)              
-        
         # 计算目标距离门索引
         speed_of_light = 3e8
         range_bin = int((2 * target_range * self.radar_params["sampling_rate"]) / speed_of_light)
@@ -483,7 +480,7 @@ class WindFarmImpactAnalyzer:
     def calculate_impact_metrics(self, scenario_data: Dict, target_location: Tuple[float, float, float],
                                turbine_ids: Optional[List[int]] = None) -> Dict:
         """
-        计算风电场对目标探测的影响指标
+        计算风电场对目标探测的影响指标（添加信号功率分贝处理）
         
         Parameters:
         -----------
@@ -502,7 +499,6 @@ class WindFarmImpactAnalyzer:
         target_range = np.linalg.norm(np.array(target_location) - self.radar_location)
         target_height = target_location[2]
         
-        # data['baseband'] if data is Dict else data,
         # 提取目标信号功率
         target_power_no_turbine, doppler_bin, _ = self.extract_signal_power(
             scenario_data['target_only'], target_range # type: ignore
@@ -516,6 +512,19 @@ class WindFarmImpactAnalyzer:
         turbine_clutter_power, _, _ = self.extract_signal_power(
             scenario_data['turbine_only'], target_range, doppler_bin # type: ignore
         )
+        
+        # === 新增：信号功率分贝处理 ===
+        def linear_to_db(linear_value, reference=1.0):
+            """将线性功率值转换为分贝值"""
+            if linear_value <= 0:
+                return -np.inf
+            return 10 * np.log10(linear_value / reference)
+        
+        # 计算信号功率的分贝值
+        target_power_no_turbine_db = linear_to_db(target_power_no_turbine)
+        target_power_with_turbine_db = linear_to_db(target_power_with_turbine)
+        turbine_clutter_power_db = linear_to_db(turbine_clutter_power)
+        # === 分贝处理结束 ===
         
         # 计算单个风机的影响（如果指定了风机ID）
         individual_impacts = {}
@@ -538,6 +547,7 @@ class WindFarmImpactAnalyzer:
                 individual_impacts[turbine_id] = {
                     'turbine_range': turbine.range_to_radar,
                     'individual_clutter_power': single_turbine_power,
+                    'individual_clutter_power_db': linear_to_db(single_turbine_power),  # 新增分贝值
                     'contribution_ratio': single_turbine_power / turbine_clutter_power if turbine_clutter_power > 0 else 0
                 }
         
@@ -549,12 +559,10 @@ class WindFarmImpactAnalyzer:
             target_power_no_turbine / target_power_with_turbine
         ) if target_power_with_turbine > 0 else float('inf')
         
-        # 信干比
-        sir_no_turbine = (10 * np.log10(target_power_no_turbine / turbine_clutter_power)
-                         if turbine_clutter_power > 0 else float('inf'))
-        sir_with_turbine = (10 * np.log10(target_power_with_turbine / turbine_clutter_power)
-                           if turbine_clutter_power > 0 else float('inf'))
-        sir_reduction = sir_no_turbine - sir_with_turbine if sir_with_turbine != float('inf') else float('inf')
+        # 信干比（使用分贝值计算）
+        sir_no_turbine_db = target_power_no_turbine_db - turbine_clutter_power_db if turbine_clutter_power_db > -np.inf else -np.inf
+        sir_with_turbine_db = target_power_with_turbine_db - turbine_clutter_power_db if turbine_clutter_power_db > -np.inf else -np.inf
+        sir_reduction_db = sir_no_turbine_db - sir_with_turbine_db if sir_with_turbine_db > -np.inf else np.inf
         
         # 检测概率估计（简化模型）
         def estimate_detection_probability(snr_linear, pfa=1e-6):
@@ -584,15 +592,21 @@ class WindFarmImpactAnalyzer:
             'target_height': target_height,
             'num_turbines': len(self.turbines) if turbine_ids is None else len(turbine_ids),
             
-            # 信号强度指标
+            # 信号强度指标（线性值）- 保留原有字段
             'target_power_no_turbine': target_power_no_turbine,
             'target_power_with_turbine': target_power_with_turbine,
             'total_clutter_power': turbine_clutter_power,
             
+            # === 新增：信号强度指标（分贝值）===
+            'target_power_no_turbine_db': target_power_no_turbine_db,
+            'target_power_with_turbine_db': target_power_with_turbine_db,
+            'total_clutter_power_db': turbine_clutter_power_db,
+            # === 新增结束 ===
+            
             # 影响指标
             'power_reduction_db': power_reduction_db,
             'power_reduction_ratio': power_reduction_ratio,
-            'sir_reduction_db': sir_reduction,
+            'sir_reduction_db': sir_reduction_db,  # 使用分贝值计算的信干比下降
             'pd_reduction': pd_reduction,
             'comprehensive_impact': comprehensive_impact,
             
@@ -691,12 +705,12 @@ class WindFarmImpactAnalyzer:
     
     def results_to_dataframe(self) -> pd.DataFrame:
         """
-        将结果转换为pandas DataFrame（中文列名）
+        将结果转换为pandas DataFrame（中文列名，添加分贝值列）
         
         Returns:
         --------
         df : pandas.DataFrame
-            结果数据框（中文列名）
+            结果数据框（中文列名，包含分贝值）
         """
         if not self.results:
             print("警告: 没有可用的分析结果")
@@ -716,9 +730,18 @@ class WindFarmImpactAnalyzer:
                 '目标距离': metrics['target_range'],
                 '目标高度': metrics['target_height'],
                 '风机数量': metrics['num_turbines'],
+                
+                # 信号强度指标（线性值）- 保留原有字段
                 '无风机信号功率': metrics['target_power_no_turbine'],
                 '有风机信号功率': metrics['target_power_with_turbine'],
                 '杂波功率': metrics['total_clutter_power'],
+                
+                # === 新增：信号强度指标（分贝值）===
+                '无风机信号功率_dB': metrics.get('target_power_no_turbine_db', -np.inf),
+                '有风机信号功率_dB': metrics.get('target_power_with_turbine_db', -np.inf),
+                '杂波功率_dB': metrics.get('total_clutter_power_db', -np.inf),
+                # === 新增结束 ===
+                
                 '功率下降dB': metrics['power_reduction_db'],
                 '功率下降比': metrics['power_reduction_ratio'],
                 '信干比下降dB': metrics['sir_reduction_db'],
@@ -749,15 +772,16 @@ class WindFarmImpactAnalyzer:
         float_columns_3decimals = [
             '目标距离', '目标高度',
             '无风机信号功率', '有风机信号功率', '杂波功率',
-            '功率下降dB', '功率下降比', '信干比下降dB', '检测概率下降', '综合影响率'
+            '无风机信号功率_dB', '有风机信号功率_dB', '杂波功率_dB',  # 新增分贝值列
+            '功率下降dB', '功率下降比', '信干比下降dB', '检测概率下降', '综合影响率',
+            '仿真时间_只有目标', '仿真时间_只有风机', '仿真时间_目标加风机'
         ]  
         # 只处理存在的列
         existing_float_columns = [col for col in float_columns_3decimals if col in df.columns]
-        print(df[existing_float_columns])
+        
         # 对数值列保留3位小数
         for col in existing_float_columns:
             df[col] = df[col].round(3)                  
-        print(df[existing_float_columns])
         return df    
     
     def save_results(self, filename_prefix: str = "风电场影响分析"):
@@ -794,6 +818,7 @@ class WindFarmImpactAnalyzer:
                                 '风机ID': turbine_id,
                                 '风机距离': impact['turbine_range'],
                                 '单个风机杂波功率': impact['individual_clutter_power'],
+                                '单个风机杂波功率_dB': impact.get('individual_clutter_power_db', -np.inf),  # 新增分贝值
                                 '贡献比例': impact['contribution_ratio']
                             }
                             individual_data.append(row)
@@ -877,20 +902,9 @@ class WindFarmImpactAnalyzer:
             })
             
             # 影响等级统计
-            impact_levels = []
-            for impact in df['综合影响率']:
-                if impact < 0.1:
-                    level = "轻微"
-                elif impact < 0.3:
-                    level = "中等"
-                elif impact < 0.5:
-                    level = "显著"
-                else:
-                    level = "严重"
-                impact_levels.append(level)
-            
-            level_counts = pd.Series(impact_levels).value_counts()
-            summary['impact_level_distribution'] = level_counts.to_dict()
+            if '影响等级' in df.columns:
+                level_counts = df['影响等级'].value_counts()
+                summary['impact_level_distribution'] = level_counts.to_dict()
             
             # 仿真时间统计
             total_time = df[['仿真时间_只有目标', '仿真时间_只有风机', 
@@ -902,7 +916,7 @@ class WindFarmImpactAnalyzer:
     
     def plot_results(self, save_path: Optional[str] = None):
         """
-        绘制分析结果图表（中文标签）
+        绘制分析结果图表（中文标签，使用分贝值）
         
         Parameters:
         -----------
@@ -922,15 +936,31 @@ class WindFarmImpactAnalyzer:
         fig = plt.figure(figsize=(16, 12))
         gs = GridSpec(3, 2, figure=fig)
         
-        # 1. 综合影响率与目标距离的关系
+        # 1. 信号功率与目标距离的关系（使用分贝值）
         ax1 = fig.add_subplot(gs[0, 0])
-        scatter = ax1.scatter(df['目标距离'], df['综合影响率'], 
-                            c=df['综合影响率'], cmap='viridis', alpha=0.7, s=60)
+        
+        # 检查是否包含分贝值列，如果没有则使用线性值
+        if '无风机信号功率_dB' in df.columns and '有风机信号功率_dB' in df.columns:
+            # 使用分贝值
+            scatter1 = ax1.scatter(df['目标距离'], df['无风机信号功率_dB'], 
+                                c=df['无风机信号功率_dB'], cmap='viridis', alpha=0.7, s=60, label='无风机')
+            scatter2 = ax1.scatter(df['目标距离'], df['有风机信号功率_dB'], 
+                                c=df['有风机信号功率_dB'], cmap='plasma', alpha=0.7, s=60, label='有风机')
+            ylabel = '信号功率 (dB)'
+        else:
+            # 回退到线性值
+            scatter1 = ax1.scatter(df['目标距离'], df['无风机信号功率'], 
+                                c=df['无风机信号功率'], cmap='viridis', alpha=0.7, s=60, label='无风机')
+            scatter2 = ax1.scatter(df['目标距离'], df['有风机信号功率'], 
+                                c=df['有风机信号功率'], cmap='plasma', alpha=0.7, s=60, label='有风机')
+            ylabel = '信号功率'
+        
         ax1.set_xlabel('目标距离 (米)')
-        ax1.set_ylabel('综合影响率')
-        ax1.set_title('目标距离 vs 综合影响率')
+        ax1.set_ylabel(ylabel)
+        ax1.set_title('目标距离 vs 信号功率')
         ax1.grid(True, alpha=0.3)
-        plt.colorbar(scatter, ax=ax1, label='综合影响率')
+        ax1.legend()
+        plt.colorbar(scatter1, ax=ax1, label=ylabel)
         
         # 2. 功率下降分布
         ax2 = fig.add_subplot(gs[0, 1])
