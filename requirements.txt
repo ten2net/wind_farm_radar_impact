@@ -19,3 +19,5 @@ nbformat>=4.2.0
 reportlab>=4.2.5
 seaborn>=0.12.2
 ipykernel>=6.25.0
+openpyxl>=3.1.5
+tabulate>=0.9.0

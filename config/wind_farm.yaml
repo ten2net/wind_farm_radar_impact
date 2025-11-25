@@ -8,7 +8,7 @@ wind_farm:
   # 36台风机配置
   turbines:
     - id: "WT001"
-      location: [122.45, 30.75]  # WGS84坐标 [经度, 纬度]
+      location: [122.4, 30.901]  # WGS84坐标 [经度, 纬度]
       hub_height: 100            # 轮毂高度 (m)
       rotor_diameter: 120        # 转子直径 (m)
       blade_length: 58           # 叶片长度 (m)
@@ -16,22 +16,12 @@ wind_farm:
       model: "data/wind_turbine_models/turbine2.stl"
     
     - id: "WT002"
-      location: [122.48, 30.77]
+      location: [122.402, 30.901]
       hub_height: 100
       rotor_diameter: 120
       blade_length: 58
       rotation_speed: 15
-      model: "data/wind_turbine_models/turbine2.stl"
-    
-    # ... 其他34台风机配置
-    - id: "WT036"
-      location: [122.52, 30.85]
-      hub_height: 100
-      rotor_diameter: 120
-      blade_length: 58
-      rotation_speed: 15
-      model: "data/wind_turbine_models/turbine2.stl"
-  
+      model: "data/wind_turbine_models/turbine2.stl"   
   # 风机布局模式
   layout:
     type: "grid"  # grid, circular, random

@@ -139,7 +139,7 @@ class OffshoreWindFarmRadarImpactAssessment:
     def _setup_logging(self):
         """设置日志"""
         self.log_dir="logs"
-        os.makedirs("self.log_dir", exist_ok=True)      
+        os.makedirs(self.log_dir, exist_ok=True)      
         logging.basicConfig(
             level=logging.INFO,
             format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
